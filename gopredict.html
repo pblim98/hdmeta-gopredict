@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>快速提问 • 当下指引 | 恒定玄学</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 引入书法字体 */
+        @import url('https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&display=swap');
+
+        :root {
+            --bg-base: #FDFCF5;
+            --brand-main: #7B310F;
+            --accent-highlight: #E68213;
+            --container-light: #FFF9EA;
+            --text-border: #A68B6E;
+        }
+
+        body {
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans CN", sans-serif;
+            background-color: var(--bg-base);
+            color: var(--brand-main);
+        }
+
+        /* 书法字体样式 */
+        .calligraphy {
+            font-family: 'Zhi Mang Xing', cursive;
+        }
+
+        /* 基础容器 */
+        .main-container {
+            background-color: var(--container-light);
+            border: 1px solid var(--text-border);
+        }
+
+        /* 卦象线条 */
+        .hexagram-container {
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 8px;
+            width: 100px;
+            margin: 24px auto;
+        }
+
+        .line {
+            height: 10px;
+            background-color: var(--brand-main);
+            width: 100%;
+            border-radius: 2px;
+        }
+
+        .line.yin {
+            background-color: transparent;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .line.yin::before, .line.yin::after {
+            content: "";
+            height: 100%;
+            width: 45%;
+            background-color: var(--brand-main);
+            border-radius: 2px;
+        }
+
+        /* 按钮样式 */
+        .btn-primary {
+            background-color: var(--brand-main);
+            color: var(--bg-base);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 加载动画 */
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--text-border);
+            border-top-color: var(--brand-main);
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-6">
+
+    <div class="max-w-xl w-full main-container rounded-lg p-8 md:p-12 shadow-sm">
+        <header class="text-center mb-10">
+            <!-- 大标题使用书法字体 -->
+            <h1 class="calligraphy text-5xl md:text-6xl font-normal mb-6 tracking-normal">快速提问 • 当下指引</h1>
+            <p class="text-[#A68B6E] text-sm font-medium tracking-widest">冥想片刻，输入你心中的困惑</p>
+        </header>
+
+        <!-- 输入阶段 -->
+        <div id="inputSection" class="space-y-6">
+            <div>
+                <label class="block text-sm font-bold mb-2 opacity-70">您心中的疑惑：</label>
+                <textarea 
+                    id="userQuestion" 
+                    placeholder="例如：关于当下的事业发展，我应该注意什么？" 
+                    class="w-full h-32 p-4 bg-white border border-[#A68B6E] rounded-md focus:border-[#E68213] focus:outline-none text-lg text-[#7B310F]"
+                ></textarea>
+            </div>
+
+            <button 
+                onclick="submitQuestion()" 
+                id="submitBtn"
+                class="btn-primary w-full py-5 rounded-md font-bold text-xl tracking-[0.5em] shadow-sm"
+            >
+                诚心提问
+            </button>
+        </div>
+
+        <!-- 等待阶段 -->
+        <div id="loading" class="hidden py-16 text-center">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p class="text-[#7B310F] text-sm">正在感应当下的能量状态...</p>
+        </div>
+
+        <!-- 结果展示阶段 -->
+        <div id="result" class="hidden space-y-8 fade-in">
+            <div class="text-center py-6 border-b border-[#A68B6E]/20">
+                <div id="hexagramGraphic" class="hexagram-container"></div>
+                <h2 id="hexagramName" class="text-3xl font-bold text-[#7B310F]"></h2>
+                <div id="hexagramJudgement" class="text-[#E68213] font-bold mt-2"></div>
+            </div>
+
+            <div class="space-y-6">
+                <section>
+                    <h3 class="text-xs font-bold text-[#A68B6E] uppercase tracking-widest mb-3">卦象解析</h3>
+                    <div id="detailSection" class="text-[#7B310F] leading-relaxed bg-white/50 p-4 rounded border border-[#A68B6E]/10"></div>
+                </section>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-4 rounded border border-emerald-100 bg-emerald-50/30">
+                        <div class="text-emerald-800 text-xs font-bold mb-2">利处</div>
+                        <div id="prosSection" class="text-sm text-[#7B310F]"></div>
+                    </div>
+                    <div class="p-4 rounded border border-rose-100 bg-rose-50/30">
+                        <div class="text-rose-800 text-xs font-bold mb-2">风险</div>
+                        <div id="consSection" class="text-sm text-[#7B310F]"></div>
+                    </div>
+                </div>
+
+                <div class="p-6 rounded-lg bg-[#7B310F] text-[#FDFCF5]">
+                    <h3 class="text-[#E68213] text-xs font-bold mb-2">大师箴言</h3>
+                    <div id="adviceSection" class="text-xl font-bold leading-snug"></div>
+                </div>
+            </div>
+
+            <button 
+                onclick="resetApp()" 
+                class="w-full py-3 text-[#A68B6E] hover:text-[#7B310F] text-xs font-bold tracking-widest uppercase border-t border-[#A68B6E]/10 mt-6"
+            >
+                重新占卜
+            </button>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="mt-12 text-center text-[#A68B6E]">
+        <div class="text-[10px] tracking-[0.3em] uppercase mb-1">仅供参考 · 顺应自然</div>
+        <div class="font-bold text-xs">恒定玄学 HD META</div>
+        <div class="mt-4">
+            <a href="https://www.hdmeta.my" target="_blank" class="text-[11px] opacity-70 hover:opacity-100 transition-opacity">www.hdmeta.my</a>
+        </div>
+    </footer>
+
+    <script>
+        // 卦象数据
+        const hexagrams = [
+            { name: "乾为天", lines: [1,1,1,1,1,1], judgement: "元亨利贞" },
+            { name: "坤为地", lines: [0,0,0,0,0,0], judgement: "柔顺厚德" },
+            { name: "水雷屯", lines: [1,0,0,0,1,0], judgement: "万事开头难" },
+            { name: "山水蒙", lines: [0,1,0,0,0,1], judgement: "启蒙解惑" },
+            { name: "水天需", lines: [1,1,1,0,1,0], judgement: "守正待机" },
+            { name: "天水讼", lines: [0,1,0,1,1,1], judgement: "慎防口舌" },
+            { name: "地水师", lines: [0,1,0,0,0,0], judgement: "容民蓄众" },
+            { name: "水地比", lines: [0,0,0,0,1,0], judgement: "诚信相依" },
+            { name: "风天小畜", lines: [1,1,1,0,1,1], judgement: "积蓄力量" },
+            { name: "天泽履", lines: [1,1,0,1,1,1], judgement: "如履薄冰" },
+            { name: "地天泰", lines: [1,1,1,0,0,0], judgement: "三阳开泰" },
+            { name: "天地否", lines: [0,0,0,1,1,1], judgement: "闭塞不通" },
+            { name: "天火同人", lines: [1,0,1,1,1,1], judgement: "志同道合" },
+            { name: "火天大有", lines: [1,1,1,1,0,1], judgement: "顺天依时" },
+            { name: "地山谦", lines: [0,0,1,0,0,0], judgement: "谦虚受益" },
+            { name: "雷地豫", lines: [0,0,0,1,0,0], judgement: "悦以动众" },
+            { name: "泽雷随", lines: [1,0,0,1,1,0], judgement: "随时而动" },
+            { name: "山风蛊", lines: [0,1,1,0,0,1], judgement: "振疲起顿" },
+            { name: "地泽临", lines: [1,1,0,0,0,0], judgement: "亲临教民" },
+            { name: "风地观", lines: [0,0,0,0,1,1], judgement: "观其行也" },
+            { name: "火雷噬嗑", lines: [1,0,0,1,0,1], judgement: "刚柔并济" },
+            { name: "山火贲", lines: [1,0,1,0,0,1], judgement: "文明以止" },
+            { name: "山地剥", lines: [0,0,0,0,0,1], judgement: "顺而止之" },
+            { name: "地雷复", lines: [1,0,0,0,0,0], judgement: "重见光明" },
+            { name: "天雷无妄", lines: [1,0,0,1,1,1], judgement: "天雷震动" },
+            { name: "山天大畜", lines: [1,1,1,0,0,1], judgement: "大有积蓄" },
+            { name: "山雷颐", lines: [1,0,0,0,0,1], judgement: "自求口实" },
+            { name: "泽风大过", lines: [0,1,1,1,1,0], judgement: "阳刚过盛" },
+            { name: "坎为水", lines: [0,1,0,0,1,0], judgement: "险中求信" },
+            { name: "离为火", lines: [1,0,1,1,0,1], judgement: "附丽光明" },
+            { name: "泽山咸", lines: [0,0,1,1,1,0], judgement: "感应相合" },
+            { name: "雷风恒", lines: [0,1,1,1,0,0], judgement: "久而其道" },
+            { name: "天山遁", lines: [0,0,1,1,1,1], judgement: "退避保身" },
+            { name: "雷天大壮", lines: [1,1,1,1,0,0], judgement: "止而动之" },
+            { name: "火地晋", lines: [0,0,0,1,0,1], judgement: "旭日东升" },
+            { name: "地火明夷", lines: [1,0,1,0,0,0], judgement: "明珠蒙尘" },
+            { name: "风火家人", lines: [1,0,1,0,1,1], judgement: "内助有功" },
+            { name: "火泽睽", lines: [0,1,1,0,1,1], judgement: "异中求同" },
+            { name: "水山蹇", lines: [0,0,1,0,1,0], judgement: "前行有阻" },
+            { name: "雷水解", lines: [0,1,0,1,0,0], judgement: "困局消除" },
+            { name: "山泽损", lines: [1,1,0,0,0,1], judgement: "损下益上" },
+            { name: "风雷益", lines: [1,0,0,1,1,1], judgement: "损上益下" },
+            { name: "泽天夬", lines: [1,1,1,1,1,0], judgement: "决而能和" },
+            { name: "天风姤", lines: [0,1,1,1,1,1], judgement: "邂逅相遇" },
+            { name: "泽地萃", lines: [0,0,0,1,1,0], judgement: "人才聚集" },
+            { name: "地风升", lines: [0,1,1,0,0,0], judgement: "稳步上升" },
+            { name: "泽水困", lines: [0,1,0,1,1,0], judgement: "守正待时" },
+            { name: "水风井", lines: [0,1,1,0,1,0], judgement: "取之不竭" },
+            { name: "泽火革", lines: [1,0,1,1,1,0], judgement: "去旧更新" },
+            { name: "火风鼎", lines: [0,1,1,1,0,1], judgement: "鼎力支持" },
+            { name: "震为雷", lines: [1,0,0,1,0,0], judgement: "震惊百里" },
+            { name: "艮为山", lines: [0,0,1,0,0,1], judgement: "止欲安生" },
+            { name: "风山渐", lines: [0,0,1,0,1,1], judgement: "循序渐进" },
+            { name: "雷泽归妹", lines: [1,1,0,1,0,0], judgement: "颠倒阴阳" },
+            { name: "雷火丰", lines: [1,0,1,1,0,0], judgement: "盛大丰盈" },
+            { name: "火山旅", lines: [0,0,1,1,0,1], judgement: "飘摇不定" },
+            { name: "巽为风", lines: [0,1,1,0,1,1], judgement: "谦逊深入" },
+            { name: "兑为泽", lines: [1,1,0,1,1,0], judgement: "喜悦追随" },
+            { name: "风水涣", lines: [0,1,0,0,1,1], judgement: "离散化解" },
+            { name: "水泽节", lines: [1,1,0,0,1,0], judgement: "节制有度" },
+            { name: "风泽中孚", lines: [1,1,0,0,1,1], judgement: "诚信中正" },
+            { name: "雷山小过", lines: [0,0,1,1,0,0], judgement: "稍有过失" },
+            { name: "水火既济", lines: [1,0,1,0,1,0], judgement: "功成圆满" },
+            { name: "火水未济", lines: [0,1,0,1,0,1], judgement: "大功未成" }
+        ];
+
+        const apiKey = ""; 
+
+        async function submitQuestion() {
+            const question = document.getElementById('userQuestion').value.trim();
+            if (!question) return;
+
+            const submitBtn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            const inputSection = document.getElementById('inputSection');
+            const resultDiv = document.getElementById('result');
+            
+            submitBtn.disabled = true;
+            inputSection.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            const randomIndex = Math.floor(Math.random() * hexagrams.length);
+            const hex = hexagrams[randomIndex];
+
+            try {
+                const interpretation = await fetchAIInterpretation(question, hex);
+                loading.classList.add('hidden');
+                displayResult(hex, interpretation);
+            } catch (error) {
+                console.error(error);
+                alert("能量连接中断，请重新尝试。");
+                resetApp();
+            }
+        }
+
+        async function fetchAIInterpretation(question, hex) {
+            const systemPrompt = `你是一位专业的《易经》研究专家。请根据用户的提问和随机抽取的卦象提供解读。
+            必须输出 JSON 格式：{"detail": "卦象深度解读内容", "pros": "有利因素", "cons": "注意事项", "advice": "给用户的核心建议建议"}
+            要求：所有回复必须使用中文，语气稳重、充满智慧。不要包含任何英文。`;
+
+            const userPrompt = `用户提问：${question}\n抽取卦象：${hex.name}\n卦辞：${hex.judgement}`;
+
+            let retries = 0;
+            while (retries < 3) {
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: userPrompt }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] },
+                            generationConfig: { responseMimeType: "application/json" }
+                        })
+                    });
+                    const data = await response.json();
+                    return JSON.parse(data.candidates[0].content.parts[0].text);
+                } catch (err) {
+                    retries++;
+                    await new Promise(r => setTimeout(r, 1000));
+                }
+            }
+            throw new Error('API Error');
+        }
+
+        function displayResult(hex, data) {
+            document.getElementById('hexagramName').innerText = hex.name;
+            document.getElementById('hexagramJudgement').innerText = `卦辞：${hex.judgement}`;
+            document.getElementById('detailSection').innerText = data.detail;
+            document.getElementById('prosSection').innerText = data.pros;
+            document.getElementById('consSection').innerText = data.cons;
+            document.getElementById('adviceSection').innerText = data.advice;
+            
+            renderHexagram(hex.lines);
+            document.getElementById('result').classList.remove('hidden');
+        }
+
+        function renderHexagram(lines) {
+            const container = document.getElementById('hexagramGraphic');
+            container.innerHTML = '';
+            lines.forEach((lineType) => {
+                const lineDiv = document.createElement('div');
+                lineDiv.className = `line ${lineType === 1 ? 'yang' : 'yin'}`;
+                container.appendChild(lineDiv);
+            });
+        }
+
+        function resetApp() {
+            document.getElementById('userQuestion').value = '';
+            document.getElementById('inputSection').classList.remove('hidden');
+            document.getElementById('result').classList.add('hidden');
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('submitBtn').disabled = false;
+        }
+    </script>
+</body>
+</html>
